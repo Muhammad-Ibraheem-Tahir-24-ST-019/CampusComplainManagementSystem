@@ -1,0 +1,15 @@
+{
+  "name": "campus-complain-portal",
+  "version": "1.0.0",
+  "private": true,
+  "main": "server.js",
+  "engines": {
+    "node": "24.x"
+  },
+  "scripts": {
+    "build": "npm ci --prefix backend --omit=dev && npm ci --prefix frontend --include=dev && npm run build --prefix frontend",
+    "start": "node server.js",
+    "test": "npm test --prefix backend",
+    "test:deployment": "node --test scripts/deployment-smoke.cjs"
+  }
+}
