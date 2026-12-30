@@ -45,7 +45,7 @@ export default function DashboardPage() {
         <div>
           <div className="eyebrow">AGILE WORKSPACE · SCRUM · FDD · XP</div>
           <h1>Meeting overview <span>✦</span></h1>
-          <p>{import.meta.env.MODE === 'hosted' ? 'Interactive demo · Meetings stay in this browser. Use sample notes only.' : 'Turn meetings into structured agile deliverables across sprints, feature sets, and pairing boards.'}</p>
+          <p>{import.meta.env.MODE === 'hosted' ? 'Interactive demo · Meetings stay in this browser. Use sample notes only.' : import.meta.env.PROD ? 'Shared demonstration workspace · Use sample notes only. This is not private storage.' : 'Turn meetings into structured agile deliverables across sprints, feature sets, and pairing boards.'}</p>
         </div>
         <Link to="/meetings/new" className="button button-primary">
           <span>＋</span> New meeting

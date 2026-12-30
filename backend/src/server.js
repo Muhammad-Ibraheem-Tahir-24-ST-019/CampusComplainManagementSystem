@@ -1,3 +1,14 @@
+const path = require('node:path');
+
+// The hosting process environment takes precedence over an optional local .env.
+for (const file of [path.resolve(__dirname, '../../.env'), path.resolve(__dirname, '../.env')]) {
+  try {
+    process.loadEnvFile(file);
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error;
+  }
+}
+
 const express = require('express');
 const cors = require('cors');
 const { db, initDatabase, resetDatabase } = require('./db/database');
@@ -5,8 +16,17 @@ const { generateMockTickets } = require('./services/aiProcessor');
 
 const app = express();
 const PORT = process.env.PORT || 3001;
+const frontendDir = path.resolve(__dirname, '../../frontend/dist');
 
-app.use(cors({ origin: ['http://localhost:5173', 'http://127.0.0.1:5173'] }));
+const origins = ['http://localhost:5173', 'http://127.0.0.1:5173'];
+if (process.env.MTJ_PUBLIC_ORIGIN) {
+  const origin = new URL(process.env.MTJ_PUBLIC_ORIGIN);
+  if (!['http:', 'https:'].includes(origin.protocol) || origin.origin !== process.env.MTJ_PUBLIC_ORIGIN.replace(/\/$/, '')) {
+    throw new Error('MTJ_PUBLIC_ORIGIN must be an HTTP(S) origin without a path.');
+  }
+  origins.push(origin.origin);
+}
+app.use(cors({ origin: origins }));
 const { invalidInput } = require('./validation.mjs')
 app.disable('x-powered-by')
 app.use('/api', (req,res,next) => {
@@ -491,10 +511,37 @@ app.put('/api/xp/test/:ticketId/:testId', (req, res) => {
   res.json({ ticket: next });
 });
 
-app.use((req, res) => res.status(404).json({ message: 'API route not found' }));
+// Keep unknown API paths JSON; never let the React fallback intercept them.
+app.use('/api', (req, res) => res.status(404).json({ message: 'API route not found' }));
+
+// Serve the built Vite application from the same process and origin as the API.
+app.use((req, res, next) => {
+  res.set({
+    'X-Content-Type-Options': 'nosniff',
+    'Referrer-Policy': 'strict-origin-when-cross-origin',
+    'X-Frame-Options': 'DENY',
+  });
+  next();
+});
+app.use(express.static(frontendDir, { index: false, dotfiles: 'ignore' }));
+app.get('*', (req, res, next) => {
+  // Missing assets must remain 404s rather than returning HTML to a script request.
+  if (!req.accepts('html') || req.path.split('/').some(segment => segment.startsWith('.')) || path.extname(req.path) || /^\/assets(?:\/|$)/i.test(req.path)) return next();
+  res.set('Cache-Control', 'no-cache');
+  res.sendFile(path.join(frontendDir, 'index.html'), error => {
+    if (!error) return;
+    if (error.code === 'ENOENT' && !res.headersSent) {
+      return res.status(503).json({ message: 'Frontend build missing. Run npm run build from the repository root.' });
+    }
+    next(error);
+  });
+});
+app.use((req, res) => res.status(404).json({ message: 'Route not found' }));
 
 initDatabase();
-if (require.main === module) {
-  app.listen(PORT, () => console.log(`MeetingToJira demo API listening at http://localhost:${PORT}`));
+function start() {
+  return app.listen(PORT, '0.0.0.0', () => console.log(`MeetingToJira listening on port ${PORT}`));
 }
+if (require.main === module) start();
 module.exports = app;
+module.exports.start = start;
