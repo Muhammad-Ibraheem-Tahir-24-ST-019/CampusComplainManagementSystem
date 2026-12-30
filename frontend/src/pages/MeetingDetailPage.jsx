@@ -1,0 +1,13 @@
+import React, { useEffect, useState } from 'react'
+import { useNavigate, useParams } from 'react-router-dom'
+import client from '../api/client'
+import MeetingSummary from '../components/MeetingSummary'
+import SpeechPlayer from '../components/SpeechPlayer'
+export default function MeetingDetailPage(){
+  const {id}=useParams(),navigate=useNavigate(),[meeting,setMeeting]=useState(null),[tickets,setTickets]=useState([]),[open,setOpen]=useState(false),[loading,setLoading]=useState(true),[error,setError]=useState('')
+  useEffect(()=>{client.get(`/meetings/${id}`).then(({data})=>{setMeeting(data.meeting);setTickets(data.tickets||[])}).catch(()=>setError('Meeting not found or the demo API is unavailable.')).finally(()=>setLoading(false))},[id])
+  if(loading)return <main className="flow-page"><div className="loading-note">Loading meeting…</div></main>
+  if(error||!meeting)return <main className="flow-page"><button className="back-link" onClick={()=>navigate('/')}>← Back to workspace</button><p className="error-note">{error||'Meeting not found'}</p></main>
+  const pushed=tickets.filter(t=>t.status==='Pushed'||t.status==='pushed').length
+  return <main className="flow-page"><button className="back-link" onClick={()=>navigate('/')}>← Back to workspace</button><div className="flow-heading"><div className="eyebrow">MEETING · {new Date(meeting.date).toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'})}</div><h1>{meeting.title}</h1><p>{tickets.length} action items · {pushed} sent to Jira</p></div>{import.meta.env.MODE === 'hosted' ? <section className="review-tools"><strong>Local meeting recap</strong>{tickets.map(t=><div key={t.id}>{t.jiraKey || t.type} · {t.summary}</div>)}</section> : <MeetingSummary key={meeting.id} meeting={meeting}/>}<div className="review-list">{tickets.map((t,i)=><article className="review-ticket" key={t.id}><div className="ticket-index">{String(i+1).padStart(2,'0')}</div><div className="ticket-edit"><div className="ticket-fields"><span className="ticket-chip">{t.type}</span><span className="ticket-chip">{t.priority} priority</span><span className="ticket-chip">{t.points} pts</span>{t.jiraKey&&<span className="jira-chip">↗ {t.jiraKey}</span>}</div><h3 className="detail-summary">{t.summary}</h3><p className="detail-description">{t.description}</p><div className="ticket-owner"><label>OWNER</label><span>{t.assignee_name||'Unassigned'}</span><span className="sent-state">{t.status}</span></div></div></article>)}</div><section className="transcript-box"><button onClick={()=>setOpen(!open)}>Meeting transcript <span>{open?'−':'＋'}</span></button>{open&&<><p>{meeting.transcript}</p><SpeechPlayer text={meeting.transcript}/></>}</section></main>
+}

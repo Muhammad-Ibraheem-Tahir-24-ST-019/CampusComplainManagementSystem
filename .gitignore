@@ -1,0 +1,16 @@
+node_modules/
+dist/
+.env
+.env.*
+*.log
+*.pem
+*.key
+.vercel/
+backend/data/
+Week*/
+Week*.md
+*.pdf
+*.pptx
+*.zip
+*.mp4
+coverage/

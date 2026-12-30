@@ -1,0 +1,24 @@
+{
+  "name": "meetingtojira-backend",
+  "version": "1.0.0",
+  "description": "MeetingToJira simulated Express API",
+  "main": "src/server.js",
+  "scripts": {
+    "test": "node --test test/*.cjs",
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "portal": "powershell.exe -NoProfile -Command \"$env:MTJ_ADMIN_KEY = [pscredential]::new('admin',(Read-Host 'Choose admin key (16+ characters)' -AsSecureString)).GetNetworkCredential().Password; $env:MTJ_AUDITOR_KEY = [pscredential]::new('auditor',(Read-Host 'Choose different auditor key (16+ characters)' -AsSecureString)).GetNetworkCredential().Password; if ($env:MTJ_ADMIN_KEY.Length -lt 16 -or $env:MTJ_AUDITOR_KEY.Length -lt 16 -or $env:MTJ_ADMIN_KEY -eq $env:MTJ_AUDITOR_KEY) { throw 'Use distinct keys of at least 16 characters.' }; node src/server.js\" ",
+    "coverage": "node --experimental-test-coverage --test-coverage-lines=70 --test-coverage-branches=70 --test-coverage-functions=70 --test-coverage-include=\"src/**/*.{js,mjs}\" --test test/*.cjs",
+    "scan": "cd .. && node backend/node_modules/eslint/bin/eslint.js --config backend/eslint.config.cjs backend/src frontend/src --max-warnings 0"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.18.2",
+    "lowdb": "^1.0.0"
+  },
+  "devDependencies": {
+    "@eslint/compat": "^2.1.1",
+    "eslint": "^10.17.0",
+    "eslint-plugin-security": "^3.0.1"
+  }
+}
